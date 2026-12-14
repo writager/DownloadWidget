@@ -11,7 +11,7 @@ import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
 
 try:
-    from tkinterdnd2 import DND_FILES, DND_TEXT, TkinterDnD
+    from tkinterdnd2 import DND_ALL, TkinterDnD
     HAS_DND = True
 except Exception:
     HAS_DND = False
@@ -341,14 +341,14 @@ class DownloadWidget(ctk.CTk):
             return
         try:
             TkinterDnD._require(self)
-            for target in (self.canvas, self.url_entry._entry):
-                target.drop_target_register(DND_TEXT, DND_FILES)
+            for target in (self, self.root_frame, self.canvas, self.pill, self.url_entry._entry):
+                target.drop_target_register(DND_ALL)
                 target.dnd_bind("<<Drop>>", self._on_drop)
         except Exception:
             pass
 
     def _on_drop(self, event):
-        raw = (getattr(event, "data", "") or "").strip()
+        raw = (getattr(event, "data", "") or "").replace("\x00", "").strip()
         if not raw:
             return
         # Strip braces added by tkdnd around strings/paths
@@ -356,7 +356,7 @@ class DownloadWidget(ctk.CTk):
         match = re.search(r"https?://[^\s<>\"'{}]+", cleaned)
         if match:
             self._start_download(match.group(0))
-            return
+            return "break"
         # Handle dropped Windows .url shortcut files
         if cleaned.lower().endswith(".url") and os.path.isfile(cleaned):
             try:
