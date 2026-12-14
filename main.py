@@ -71,7 +71,6 @@ class SettingsWindow(ctk.CTkToplevel):
         self.on_save = on_save
 
         self.title("Download Widget Settings")
-        self.resizable(False, False)
         self.configure(fg_color=BG)
         self.attributes("-topmost", True)
         self.after(220, self._apply_icon)
@@ -170,6 +169,16 @@ class SettingsWindow(ctk.CTkToplevel):
         ).pack(fill="x", padx=16, pady=(14, 12))
 
         self._toggle_cobalt_fields(self.engine_var.get())
+        self.after(40, self._ensure_visible)
+
+    def _ensure_visible(self):
+        try:
+            self.deiconify()
+            self.lift()
+            self.focus_force()
+            self.resizable(False, False)
+        except Exception:
+            pass
 
     def _apply_icon(self):
         try:
@@ -181,15 +190,17 @@ class SettingsWindow(ctk.CTkToplevel):
             pass
 
     def _toggle_cobalt_fields(self, value):
-        self.resizable(True, True)
+        try:
+            self.resizable(True, True)
+        except Exception:
+            pass
         if value == "cobalt":
             self.cobalt_frame.pack(fill="x", padx=16, after=self.engine_seg)
             self.geometry("420x570")
         else:
             self.cobalt_frame.pack_forget()
             self.geometry("420x440")
-        self.update_idletasks()
-        self.resizable(False, False)
+        self.after(20, lambda: self.resizable(False, False) if self.winfo_exists() else None)
 
     def _browse(self):
         chosen = filedialog.askdirectory(initialdir=self.dir_entry.get() or os.path.expanduser("~"))
