@@ -13,8 +13,10 @@ A minimal, always-on-top floating Windows desktop widget for downloading videos,
   - **`yt-dlp` (Default):** Works locally out of the box with no server required.
   - **Cobalt API (Optional):** Supports self-hosted or custom [imputnet/cobalt](https://github.com/imputnet/cobalt) instances (`POST /` with optional `Api-Key` / `Bearer` token).
 
-## Download (Windows)
-Download the latest `DownloadWidget-win64.zip` from [Releases](https://github.com/Mehdyjan/DownloadWidget/releases), extract it, and run `DownloadWidget.exe`.
+## Download (Windows — Recommended)
+> **Recommended Stable Version:** [**DownloadWidget Latest (`DownloadWidget-win64.zip`)**](https://github.com/Mehdyjan/DownloadWidget/releases/latest/download/DownloadWidget-win64.zip)
+>
+> Or browse [Releases](https://github.com/Mehdyjan/DownloadWidget/releases/latest) — extract the ZIP and run `DownloadWidget.exe` (no Python installation required).
 
 > **Tip:** Place `ffmpeg.exe` next to `DownloadWidget.exe` (or in your system `PATH`) to enable merging 1080p/4K video and audio streams.
 
