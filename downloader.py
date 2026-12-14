@@ -190,6 +190,11 @@ class DownloadManager:
                     saved_files.append(fname)
                 on_update("downloading", 99.0, "Finalizing...")
 
+        js_runtimes = {}
+        for rt in ("deno", "node", "bun"):
+            if shutil.which(rt):
+                js_runtimes[rt] = {}
+
         ydl_opts = {
             "format": fmt,
             "outtmpl": os.path.join(download_dir, "%(title).120s [%(id)s].%(ext)s"),
@@ -200,7 +205,10 @@ class DownloadManager:
             "retries": 3,
             "fragment_retries": 3,
             "socket_timeout": 20,
+            "remote_components": ["ejs:github"],
         }
+        if js_runtimes:
+            ydl_opts["js_runtimes"] = js_runtimes
         if has_ffmpeg and quality != "audio":
             ydl_opts["merge_output_format"] = "mp4"
 
