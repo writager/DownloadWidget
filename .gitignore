@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Build / Packaging
+build/
+dist/
+*.spec
+
+# User local config
+config.json
+*.log
