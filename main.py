@@ -341,13 +341,16 @@ class DownloadWidget(ctk.CTk):
             return
         try:
             TkinterDnD._require(self)
-            for target in (self, self.root_frame, self.canvas, self.pill, self.url_entry._entry):
+        except Exception:
+            return
+        for target in (self.root_frame, self.canvas, self.pill, self.url_entry._entry):
+            try:
                 target.drop_target_register(DND_ALL)
                 target.dnd_bind("<<DropEnter>>", self._on_drop_enter)
                 target.dnd_bind("<<DropPosition>>", self._on_drop_enter)
                 target.dnd_bind("<<Drop>>", self._on_drop)
-        except Exception:
-            pass
+            except Exception:
+                pass
 
     def _on_drop_enter(self, event):
         actions = getattr(event, "actions", ()) or ()
