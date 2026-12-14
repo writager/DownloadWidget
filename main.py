@@ -74,7 +74,6 @@ class SettingsWindow(ctk.CTkToplevel):
         self.resizable(False, False)
         self.configure(fg_color=BG)
         self.attributes("-topmost", True)
-        self.grab_set()
         self.after(220, self._apply_icon)
 
         wrap = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=16, border_width=1, border_color=BORDER)
@@ -358,11 +357,38 @@ class DownloadWidget(ctk.CTk):
         self.canvas.bind("<B1-Motion>", self._on_drag)
         self.canvas.bind("<ButtonRelease-1>", self._on_release)
         self.canvas.bind("<Button-3>", self._show_menu)
+        self.root_frame.bind("<Button-3>", self._show_menu)
         self.canvas.bind("<Enter>", lambda e: self._expand())
 
         # Allow Ctrl+V immediately on hover while placeholder stays visible
         self.bind("<Control-KeyPress>", self._on_ctrl_keypress)
         self.bind("<Escape>", lambda e: self._collapse(force=True))
+
+        self.url_entry.bind("<Return>", lambda e: self._submit_from_ui())
+        self.url_entry.bind("<<Paste>>", self._on_paste_event)
+        self.url_entry.bind("<Escape>", lambda e: self._collapse(force=True))
+
+        # Bind directly on underlying tk.Entry so focus & Ctrl+V work on overrideredirect(True)
+        # and on non-English (e.g. Persian) keyboard layouts (keycode 86 = V).
+        inner = self.url_entry._entry
+        inner.bind("<Button-1>", self._focus_entry, add="+")
+        inner.bind("<Button-3>", self._show_entry_menu)
+        inner.bind("<Return>", lambda e: self._submit_from_ui())
+        inner.bind("<<Paste>>", self._on_paste_event, add="+")
+        inner.bind("<Control-KeyPress>", self._on_ctrl_keypress)
+        inner.bind("<Escape>", lambda e: self._collapse(force=True))
+
+        self.entry_menu = tk.Menu(
+            self,
+            tearoff=0,
+            bg=SURFACE,
+            fg=TEXT,
+            activebackground=ACCENT,
+            activeforeground="#06121E",
+            bd=0,
+            font=("Segoe UI", 9),
+        )
+        self.entry_menu.add_command(label="Paste & Download", command=self._paste_into_entry)
 
     def _setup_dnd(self):
         if not HAS_DND:
@@ -409,32 +435,6 @@ class DownloadWidget(ctk.CTk):
             except Exception:
                 pass
         return "copy"
-
-        self.url_entry.bind("<Return>", lambda e: self._submit_from_ui())
-        self.url_entry.bind("<<Paste>>", self._on_paste_event)
-        self.url_entry.bind("<Escape>", lambda e: self._collapse(force=True))
-
-        # Bind directly on underlying tk.Entry so focus & Ctrl+V work on overrideredirect(True)
-        # and on non-English (e.g. Persian) keyboard layouts (keycode 86 = V).
-        inner = self.url_entry._entry
-        inner.bind("<Button-1>", self._focus_entry, add="+")
-        inner.bind("<Button-3>", self._show_entry_menu)
-        inner.bind("<Return>", lambda e: self._submit_from_ui())
-        inner.bind("<<Paste>>", self._on_paste_event, add="+")
-        inner.bind("<Control-KeyPress>", self._on_ctrl_keypress)
-        inner.bind("<Escape>", lambda e: self._collapse(force=True))
-
-        self.entry_menu = tk.Menu(
-            self,
-            tearoff=0,
-            bg=SURFACE,
-            fg=TEXT,
-            activebackground=ACCENT,
-            activeforeground="#06121E",
-            bd=0,
-            font=("Segoe UI", 9),
-        )
-        self.entry_menu.add_command(label="Paste & Download", command=self._paste_into_entry)
 
     def _build_menu(self):
         self.menu = tk.Menu(
