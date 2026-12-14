@@ -263,6 +263,8 @@ class DownloadWidget(ctk.CTk):
         self.after(140, self._hover_tick)
 
     def _hide_from_taskbar(self):
+        # overrideredirect(True) already hides the floating icon from the taskbar.
+        # Apply WS_EX_TOOLWINDOW via SetWindowPos (never withdraw/deiconify on overrideredirect).
         try:
             self.update_idletasks()
             user32 = ctypes.windll.user32
@@ -270,11 +272,11 @@ class DownloadWidget(ctk.CTk):
             GWL_EXSTYLE = -20
             WS_EX_TOOLWINDOW = 0x00000080
             WS_EX_APPWINDOW = 0x00040000
+            SWP_FLAGS = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020  # NOSIZE|NOMOVE|NOZORDER|NOACTIVATE|FRAMECHANGED
             style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
             style = (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW
             user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
-            self.withdraw()
-            self.deiconify()
+            user32.SetWindowPos(hwnd, 0, 0, 0, 0, 0, SWP_FLAGS)
         except Exception:
             pass
 
