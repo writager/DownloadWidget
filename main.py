@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import sys
+import webbrowser
 import tkinter as tk
 from tkinter import filedialog, font as tkfont
 
@@ -45,6 +46,8 @@ FETCH_CLR = "#A78BFA"
 OK = "#34D399"
 ERR = "#F87171"
 CHROMA = "#000001"
+DONATE_WALLET = "0xA70a2b6725888C201dd3a8f78f3C5f3dd01097bc"
+DONATE_EXPLORER = f"https://blockscan.com/address/{DONATE_WALLET}"
 FONT_PREF = "Vazirmatn"
 _ACTIVE_FONT = None
 
@@ -64,11 +67,99 @@ def F(size, weight="normal"):
     return ctk.CTkFont(family=_resolve_font(), size=size, weight=weight)
 
 
+def _apply_dark_window_chrome(win):
+    try:
+        res_dir = getattr(sys, "_MEIPASS", CURRENT_DIR)
+        ico_path = os.path.join(res_dir, "icon.ico")
+        if os.path.exists(ico_path):
+            win.iconbitmap(ico_path)
+    except Exception:
+        pass
+    try:
+        win.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(win.winfo_id()) or win.winfo_id()
+        val = ctypes.c_int(1)
+        ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(val), ctypes.sizeof(val))
+    except Exception:
+        pass
+
+
+class DonateWindow(tk.Toplevel):
+    def __init__(self, master):
+        super().__init__(master)
+        self.title("Support DownloadWidget")
+        self.configure(bg=BG)
+        self.attributes("-topmost", True)
+        self.geometry("440x235")
+        _apply_dark_window_chrome(self)
+
+        wrap = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=16, border_width=1, border_color=BORDER)
+        wrap.pack(fill="both", expand=True, padx=14, pady=14)
+
+        ctk.CTkLabel(wrap, text="♥ Support DownloadWidget", font=F(15, "bold"), text_color=TEXT).pack(
+            anchor="w", padx=16, pady=(14, 4)
+        )
+        ctk.CTkLabel(
+            wrap,
+            text="EVM Wallet (ETH / USDT / USDC — Ethereum, Base, Arbitrum, Polygon, BSC):",
+            font=F(11),
+            text_color=MUTED,
+        ).pack(anchor="w", padx=16, pady=(0, 8))
+
+        addr_entry = ctk.CTkEntry(wrap, font=F(11), fg_color=BG, border_color=BORDER, text_color=TEXT, height=34)
+        addr_entry.insert(0, DONATE_WALLET)
+        addr_entry.configure(state="readonly")
+        addr_entry.pack(fill="x", padx=16, pady=(0, 12))
+
+        btn_row = ctk.CTkFrame(wrap, fg_color="transparent")
+        btn_row.pack(fill="x", padx=16, pady=(0, 12))
+
+        self.copy_btn = ctk.CTkButton(
+            btn_row,
+            text="Copy Wallet Address",
+            font=F(12, "bold"),
+            fg_color=ACCENT,
+            hover_color="#0EA5E9",
+            text_color="#06121E",
+            height=34,
+            command=self._copy_wallet,
+        )
+        self.copy_btn.pack(side="left", fill="x", expand=True, padx=(0, 6))
+
+        ctk.CTkButton(
+            btn_row,
+            text="Explorer ↗",
+            width=96,
+            height=34,
+            font=F(11),
+            fg_color=BORDER,
+            hover_color="#334155",
+            text_color=TEXT,
+            command=lambda: webbrowser.open(DONATE_EXPLORER),
+        ).pack(side="right")
+
+        self.resizable(False, False)
+        self.lift()
+        self.focus_force()
+
+    def _copy_wallet(self):
+        self.clipboard_clear()
+        self.clipboard_append(DONATE_WALLET)
+        self.copy_btn.configure(text="✓ Copied to Clipboard!", fg_color=OK)
+        self.after(
+            2000,
+            lambda: self.copy_btn.configure(text="Copy Wallet Address", fg_color=ACCENT)
+            if self.winfo_exists()
+            else None,
+        )
+
+
 class SettingsWindow(tk.Toplevel):
-    def __init__(self, master, settings: SettingsManager, on_save):
+    def __init__(self, master, settings: SettingsManager, on_save, on_donate=None):
         super().__init__(master)
         self.settings = settings
         self.on_save = on_save
+        self.on_donate = on_donate
 
         self.title("Download Widget Settings")
         self.configure(bg=BG)
@@ -156,7 +247,7 @@ class SettingsWindow(tk.Toplevel):
             progress_color=ACCENT,
         ).pack(anchor="w", padx=16, pady=4)
 
-        # Save button
+        # Save & Donate buttons
         ctk.CTkButton(
             wrap,
             text="Save Settings",
@@ -166,7 +257,20 @@ class SettingsWindow(tk.Toplevel):
             text_color="#06121E",
             height=34,
             command=self._save,
-        ).pack(fill="x", padx=16, pady=(14, 12))
+        ).pack(fill="x", padx=16, pady=(12, 6))
+
+        ctk.CTkButton(
+            wrap,
+            text="♥ Support / Donate",
+            font=F(11),
+            fg_color="transparent",
+            hover_color=BORDER,
+            border_width=1,
+            border_color=BORDER,
+            text_color="#F472B6",
+            height=30,
+            command=self._donate,
+        ).pack(fill="x", padx=16, pady=(0, 12))
 
         self._toggle_cobalt_fields(self.engine_var.get())
         self.resizable(False, False)
@@ -174,28 +278,19 @@ class SettingsWindow(tk.Toplevel):
         self.focus_force()
 
     def _apply_win_chrome(self):
-        try:
-            res_dir = getattr(sys, "_MEIPASS", CURRENT_DIR)
-            ico_path = os.path.join(res_dir, "icon.ico")
-            if os.path.exists(ico_path):
-                self.iconbitmap(ico_path)
-        except Exception:
-            pass
-        try:
-            self.update_idletasks()
-            hwnd = ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
-            val = ctypes.c_int(1)
-            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(val), ctypes.sizeof(val))
-        except Exception:
-            pass
+        _apply_dark_window_chrome(self)
+
+    def _donate(self):
+        if self.on_donate:
+            self.on_donate()
 
     def _toggle_cobalt_fields(self, value):
         if value == "cobalt":
             self.cobalt_frame.pack(fill="x", padx=16, after=self.engine_seg)
-            self.geometry("420x570")
+            self.geometry("420x610")
         else:
             self.cobalt_frame.pack_forget()
-            self.geometry("420x440")
+            self.geometry("420x480")
 
     def _browse(self):
         chosen = filedialog.askdirectory(initialdir=self.dir_entry.get() or os.path.expanduser("~"))
@@ -254,6 +349,7 @@ class DownloadWidget(ctk.CTk):
         self._dx = 0
         self._dy = 0
         self._settings_win = None
+        self._donate_win = None
         self._reset_job = None
 
         x, y = self._initial_position()
@@ -460,6 +556,7 @@ class DownloadWidget(ctk.CTk):
         self.menu.add_separator()
         self.menu.add_command(label="Open Downloads Folder", command=self._open_downloads)
         self.menu.add_command(label="Settings...", command=self._open_settings)
+        self.menu.add_command(label="♥ Support / Donate...", command=self._open_donate)
         self.menu.add_separator()
         self.menu.add_command(label="Exit", command=self._quit)
 
@@ -855,9 +952,17 @@ class DownloadWidget(ctk.CTk):
 
     def _open_settings(self):
         if self._settings_win is not None and self._settings_win.winfo_exists():
-            self._settings_win.focus()
+            self._settings_win.lift()
+            self._settings_win.focus_force()
             return
-        self._settings_win = SettingsWindow(self, self.settings, self._on_settings_saved)
+        self._settings_win = SettingsWindow(self, self.settings, self._on_settings_saved, on_donate=self._open_donate)
+
+    def _open_donate(self):
+        if self._donate_win is not None and self._donate_win.winfo_exists():
+            self._donate_win.lift()
+            self._donate_win.focus_force()
+            return
+        self._donate_win = DonateWindow(self)
 
     def _on_settings_saved(self):
         self.wm_attributes("-topmost", bool(self.settings.get("always_on_top", True)))

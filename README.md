@@ -14,9 +14,9 @@ A minimal, always-on-top floating Windows desktop widget for downloading videos,
   - **Cobalt API (Optional):** Supports self-hosted or custom [imputnet/cobalt](https://github.com/imputnet/cobalt) instances (`POST /` with optional `Api-Key` / `Bearer` token).
 
 ## Download (Windows — Recommended)
-> **Recommended Stable Version:** [**DownloadWidget Latest (`DownloadWidget-win64.zip`)**](https://github.com/Mehdyjan/DownloadWidget/releases/latest/download/DownloadWidget-win64.zip)
+> **Recommended Stable Version:** [**DownloadWidget Latest (`DownloadWidget-win64.zip`)**](https://github.com/writager/DownloadWidget/releases/latest/download/DownloadWidget-win64.zip)
 >
-> Or browse [Releases](https://github.com/Mehdyjan/DownloadWidget/releases/latest) — extract the ZIP and run `DownloadWidget.exe` (no Python installation required).
+> Or browse [Releases](https://github.com/writager/DownloadWidget/releases/latest) — extract the ZIP and run `DownloadWidget.exe` (no Python installation required).
 
 > **Tip:** Place `ffmpeg.exe` next to `DownloadWidget.exe` (or in your system `PATH`) to enable merging 1080p/4K video and audio streams.
 
@@ -32,3 +32,10 @@ Or double-click `run_widget.vbs` / `start_widget.bat` to run without a console w
 .\build.ps1
 ```
 This creates `dist\DownloadWidget\DownloadWidget.exe` and packages `dist\DownloadWidget-win64.zip` for distribution.
+
+## Donate / Support
+If you find **DownloadWidget** useful and would like to support its development, you can donate via any EVM-compatible network (**Ethereum, Base, Arbitrum, Polygon, Optimism, BNB Smart Chain — ETH / USDT / USDC**):
+
+```text
+0xA70a2b6725888C201dd3a8f78f3C5f3dd01097bc
+```
