@@ -71,11 +71,11 @@ class SettingsWindow(ctk.CTkToplevel):
         self.on_save = on_save
 
         self.title("Download Widget Settings")
-        self.geometry("420x470")
         self.resizable(False, False)
         self.configure(fg_color=BG)
         self.attributes("-topmost", True)
         self.grab_set()
+        self.after(220, self._apply_icon)
 
         wrap = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=16, border_width=1, border_color=BORDER)
         wrap.pack(fill="both", expand=True, padx=14, pady=14)
@@ -87,7 +87,7 @@ class SettingsWindow(ctk.CTkToplevel):
         # Engine
         ctk.CTkLabel(wrap, text="Download Engine:", font=F(12), text_color=MUTED).pack(anchor="w", padx=16)
         self.engine_var = ctk.StringVar(value=settings.get("engine", "yt-dlp"))
-        engine_seg = ctk.CTkSegmentedButton(
+        self.engine_seg = ctk.CTkSegmentedButton(
             wrap,
             values=["yt-dlp", "cobalt"],
             variable=self.engine_var,
@@ -96,7 +96,7 @@ class SettingsWindow(ctk.CTkToplevel):
             selected_hover_color="#0EA5E9",
             command=self._toggle_cobalt_fields,
         )
-        engine_seg.pack(fill="x", padx=16, pady=(4, 10))
+        self.engine_seg.pack(fill="x", padx=16, pady=(4, 10))
 
         # Cobalt fields frame
         self.cobalt_frame = ctk.CTkFrame(wrap, fg_color="transparent")
@@ -113,7 +113,6 @@ class SettingsWindow(ctk.CTkToplevel):
         )
         self.cobalt_key_entry.insert(0, settings.get("cobalt_api_key", ""))
         self.cobalt_key_entry.pack(fill="x", pady=(2, 6))
-        self.cobalt_frame.pack(fill="x", padx=16)
 
         # Quality
         ctk.CTkLabel(wrap, text="Default Quality:", font=F(12), text_color=MUTED).pack(anchor="w", padx=16, pady=(4, 2))
@@ -173,13 +172,25 @@ class SettingsWindow(ctk.CTkToplevel):
 
         self._toggle_cobalt_fields(self.engine_var.get())
 
+    def _apply_icon(self):
+        try:
+            res_dir = getattr(sys, "_MEIPASS", CURRENT_DIR)
+            ico_path = os.path.join(res_dir, "icon.ico")
+            if os.path.exists(ico_path):
+                self.iconbitmap(ico_path)
+        except Exception:
+            pass
+
     def _toggle_cobalt_fields(self, value):
+        self.resizable(True, True)
         if value == "cobalt":
-            self.cobalt_url_entry.configure(state="normal")
-            self.cobalt_key_entry.configure(state="normal")
+            self.cobalt_frame.pack(fill="x", padx=16, after=self.engine_seg)
+            self.geometry("420x570")
         else:
-            self.cobalt_url_entry.configure(state="disabled")
-            self.cobalt_key_entry.configure(state="disabled")
+            self.cobalt_frame.pack_forget()
+            self.geometry("420x440")
+        self.update_idletasks()
+        self.resizable(False, False)
 
     def _browse(self):
         chosen = filedialog.askdirectory(initialdir=self.dir_entry.get() or os.path.expanduser("~"))
