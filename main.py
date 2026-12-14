@@ -258,9 +258,26 @@ class DownloadWidget(ctk.CTk):
         self._build_menu()
         self._setup_dnd()
         self._draw_circle()
+        self._hide_from_taskbar()
 
         self.after(60, self._animation_tick)
         self.after(140, self._hover_tick)
+
+    def _hide_from_taskbar(self):
+        try:
+            self.update_idletasks()
+            user32 = ctypes.windll.user32
+            hwnd = user32.GetParent(self.winfo_id()) or self.winfo_id()
+            GWL_EXSTYLE = -20
+            WS_EX_TOOLWINDOW = 0x00000080
+            WS_EX_APPWINDOW = 0x00040000
+            style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+            style = (style | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW
+            user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
+            self.withdraw()
+            self.deiconify()
+        except Exception:
+            pass
 
     def _initial_position(self):
         sw = self.winfo_screenwidth()
