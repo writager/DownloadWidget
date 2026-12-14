@@ -21,6 +21,7 @@ pyinstaller `
     --name "DownloadWidget" `
     --collect-all customtkinter `
     --collect-all yt_dlp `
+    --collect-all tkinterdnd2 `
     @IconArg `
     main.py
 

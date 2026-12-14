@@ -1,6 +1,7 @@
 import ctypes
 import math
 import os
+import re
 import subprocess
 import sys
 import tkinter as tk
@@ -8,6 +9,12 @@ from tkinter import filedialog, font as tkfont
 
 import customtkinter as ctk
 from PIL import Image, ImageDraw, ImageTk
+
+try:
+    from tkinterdnd2 import DND_FILES, DND_TEXT, TkinterDnD
+    HAS_DND = True
+except Exception:
+    HAS_DND = False
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
@@ -206,6 +213,13 @@ class DownloadWidget(ctk.CTk):
         self.downloader = DownloadManager(self.settings)
 
         self.title("DownloadWidget")
+        try:
+            res_dir = getattr(sys, "_MEIPASS", CURRENT_DIR)
+            ico_path = os.path.join(res_dir, "icon.ico")
+            if os.path.exists(ico_path):
+                self.iconbitmap(ico_path)
+        except Exception:
+            pass
         self.overrideredirect(True)
         self.wm_attributes("-topmost", bool(self.settings.get("always_on_top", True)))
         self.wm_attributes("-alpha", float(self.settings.get("opacity", 0.96)))
@@ -231,6 +245,7 @@ class DownloadWidget(ctk.CTk):
 
         self._build_ui()
         self._build_menu()
+        self._setup_dnd()
         self._draw_circle()
 
         self.after(60, self._animation_tick)
@@ -320,6 +335,38 @@ class DownloadWidget(ctk.CTk):
         # Allow Ctrl+V immediately on hover while placeholder stays visible
         self.bind("<Control-KeyPress>", self._on_ctrl_keypress)
         self.bind("<Escape>", lambda e: self._collapse(force=True))
+
+    def _setup_dnd(self):
+        if not HAS_DND:
+            return
+        try:
+            TkinterDnD._require(self)
+            for target in (self.canvas, self.url_entry._entry):
+                target.drop_target_register(DND_TEXT, DND_FILES)
+                target.dnd_bind("<<Drop>>", self._on_drop)
+        except Exception:
+            pass
+
+    def _on_drop(self, event):
+        raw = (getattr(event, "data", "") or "").strip()
+        if not raw:
+            return
+        # Strip braces added by tkdnd around strings/paths
+        cleaned = raw.strip("{}").strip()
+        match = re.search(r"https?://[^\s<>\"'{}]+", cleaned)
+        if match:
+            self._start_download(match.group(0))
+            return
+        # Handle dropped Windows .url shortcut files
+        if cleaned.lower().endswith(".url") and os.path.isfile(cleaned):
+            try:
+                with open(cleaned, "r", encoding="utf-8", errors="ignore") as f:
+                    content = f.read()
+                m = re.search(r"URL=(https?://\S+)", content, flags=re.IGNORECASE)
+                if m:
+                    self._start_download(m.group(1).strip())
+            except Exception:
+                pass
 
         self.url_entry.bind("<Return>", lambda e: self._submit_from_ui())
         self.url_entry.bind("<<Paste>>", self._on_paste_event)
