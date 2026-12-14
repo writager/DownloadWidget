@@ -343,20 +343,30 @@ class DownloadWidget(ctk.CTk):
             TkinterDnD._require(self)
             for target in (self, self.root_frame, self.canvas, self.pill, self.url_entry._entry):
                 target.drop_target_register(DND_ALL)
+                target.dnd_bind("<<DropEnter>>", self._on_drop_enter)
+                target.dnd_bind("<<DropPosition>>", self._on_drop_enter)
                 target.dnd_bind("<<Drop>>", self._on_drop)
         except Exception:
             pass
 
+    def _on_drop_enter(self, event):
+        actions = getattr(event, "actions", ()) or ()
+        if "copy" in actions:
+            return "copy"
+        if "link" in actions:
+            return "link"
+        return getattr(event, "action", "") or "copy"
+
     def _on_drop(self, event):
         raw = (getattr(event, "data", "") or "").replace("\x00", "").strip()
         if not raw:
-            return
+            return "copy"
         # Strip braces added by tkdnd around strings/paths
         cleaned = raw.strip("{}").strip()
         match = re.search(r"https?://[^\s<>\"'{}]+", cleaned)
         if match:
             self._start_download(match.group(0))
-            return "break"
+            return "copy"
         # Handle dropped Windows .url shortcut files
         if cleaned.lower().endswith(".url") and os.path.isfile(cleaned):
             try:
@@ -367,6 +377,7 @@ class DownloadWidget(ctk.CTk):
                     self._start_download(m.group(1).strip())
             except Exception:
                 pass
+        return "copy"
 
         self.url_entry.bind("<Return>", lambda e: self._submit_from_ui())
         self.url_entry.bind("<<Paste>>", self._on_paste_event)
