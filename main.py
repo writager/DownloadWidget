@@ -64,16 +64,16 @@ def F(size, weight="normal"):
     return ctk.CTkFont(family=_resolve_font(), size=size, weight=weight)
 
 
-class SettingsWindow(ctk.CTkToplevel):
+class SettingsWindow(tk.Toplevel):
     def __init__(self, master, settings: SettingsManager, on_save):
         super().__init__(master)
         self.settings = settings
         self.on_save = on_save
 
         self.title("Download Widget Settings")
-        self.configure(fg_color=BG)
+        self.configure(bg=BG)
         self.attributes("-topmost", True)
-        self.after(220, self._apply_icon)
+        self._apply_win_chrome()
 
         wrap = ctk.CTkFrame(self, fg_color=SURFACE, corner_radius=16, border_width=1, border_color=BORDER)
         wrap.pack(fill="both", expand=True, padx=14, pady=14)
@@ -169,18 +169,11 @@ class SettingsWindow(ctk.CTkToplevel):
         ).pack(fill="x", padx=16, pady=(14, 12))
 
         self._toggle_cobalt_fields(self.engine_var.get())
-        self.after(40, self._ensure_visible)
+        self.resizable(False, False)
+        self.lift()
+        self.focus_force()
 
-    def _ensure_visible(self):
-        try:
-            self.deiconify()
-            self.lift()
-            self.focus_force()
-            self.resizable(False, False)
-        except Exception:
-            pass
-
-    def _apply_icon(self):
+    def _apply_win_chrome(self):
         try:
             res_dir = getattr(sys, "_MEIPASS", CURRENT_DIR)
             ico_path = os.path.join(res_dir, "icon.ico")
@@ -188,19 +181,21 @@ class SettingsWindow(ctk.CTkToplevel):
                 self.iconbitmap(ico_path)
         except Exception:
             pass
-
-    def _toggle_cobalt_fields(self, value):
         try:
-            self.resizable(True, True)
+            self.update_idletasks()
+            hwnd = ctypes.windll.user32.GetParent(self.winfo_id()) or self.winfo_id()
+            val = ctypes.c_int(1)
+            ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(val), ctypes.sizeof(val))
         except Exception:
             pass
+
+    def _toggle_cobalt_fields(self, value):
         if value == "cobalt":
             self.cobalt_frame.pack(fill="x", padx=16, after=self.engine_seg)
             self.geometry("420x570")
         else:
             self.cobalt_frame.pack_forget()
             self.geometry("420x440")
-        self.after(20, lambda: self.resizable(False, False) if self.winfo_exists() else None)
 
     def _browse(self):
         chosen = filedialog.askdirectory(initialdir=self.dir_entry.get() or os.path.expanduser("~"))
